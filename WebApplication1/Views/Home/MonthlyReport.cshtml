@@ -1,0 +1,121 @@
+@{
+    ViewData["Title"] = "Отчет по кошельку";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Месячный отчет</h2>
+    <div class="d-flex gap-2">
+        <select id="walletSelect" class="form-select" style="width: auto;">
+            @foreach (var wallet in ViewBag.Wallets)
+            {
+                <option value="@wallet.Id" selected="@(ViewBag.Wallet?.Id == wallet.Id)">@wallet.Name</option>
+            }
+        </select>
+        <input type="month" id="monthSelect" class="form-control" style="width: auto;" 
+               value="@ViewBag.Month.ToString("yyyy-MM")">
+        <button class="btn btn-primary" onclick="loadReport()">Показать</button>
+    </div>
+</div>
+
+@if (ViewBag.Wallet != null)
+{
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="card-title">Текущий баланс</h6>
+                    <h3 class="balance">@ViewBag.Wallet.CurrentBalance.ToString("C")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="card-title">Доходы за месяц</h6>
+                    <h3 class="income">+@ViewBag.Wallet.GetMonthlyIncome(ViewBag.Month).ToString("C")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="card-title">Расходы за месяц</h6>
+                    <h3 class="expense">-@ViewBag.Wallet.GetMonthlyExpense(ViewBag.Month).ToString("C")</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Транзакции</h5>
+                </div>
+                <div class="card-body">
+                    @foreach (var group in ViewBag.TransactionGroups)
+                    {
+                        <h6 class="mt-3 @(group.Type == TransactionType.Income ? "income" : "expense")">
+                            @(group.Type == TransactionType.Income ? "Доходы" : "Расходы"): 
+                            @group.TotalAmount.ToString("C")
+                        </h6>
+                        <div class="list-group">
+                            @foreach (var transaction in group.Transactions)
+                            {
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <small class="text-muted">@transaction.Date.ToString("dd.MM.yyyy")</small><br>
+                                        @transaction.Description
+                                    </div>
+                                    <span class="@(transaction.Type == TransactionType.Income ? "income" : "expense") fw-bold">
+                                        @(transaction.Type == TransactionType.Income ? "+" : "-")@transaction.Amount.ToString("C")
+                                    </span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Крупнейшие расходы</h5>
+                </div>
+                <div class="card-body">
+                    @if (ViewBag.TopExpenses.Count > 0)
+                    {
+                        foreach (var expense in ViewBag.TopExpenses)
+                        {
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <small>@expense.Description</small><br>
+                                    <small class="text-muted">@expense.Date.ToString("dd.MM")</small>
+                                </div>
+                                <span class="expense fw-bold">-@expense.Amount.ToString("C")</span>
+                            </div>
+                            <hr>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted">Нет расходов за выбранный месяц</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<partial name="_AddTransactionModal" />
+
+@section Scripts {
+    <script>
+        function loadReport() {
+            const walletId = document.getElementById('walletSelect').value;
+            const month = document.getElementById('monthSelect').value;
+            window.location.href = `/Home/MonthlyReport?walletId=${walletId}&month=${month}`;
+        }
+    </script>
+}

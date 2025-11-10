@@ -1,0 +1,105 @@
+@{
+    ViewData["Title"] = "Общий отчет";
+    var month = (DateTime)ViewBag.Month;
+    var reports = ViewBag.Reports as List<WalletTransactionReport>;
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="display-6">📊 Общий отчет по всем кошелькам</h1>
+                <div>
+                    <form method="get" class="d-inline">
+                        <input type="month" name="month" value="@month.ToString("yyyy-MM")" 
+                               class="form-control" onchange="this.form.submit()">
+                    </form>
+                </div>
+            </div>
+
+            @if (reports != null && reports.Any())
+            {
+                foreach (var report in reports)
+                {
+                    <div class="card mb-4">
+                        <div class="card-header bg-light">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="card-title mb-0">@report.Wallet.Name</h5>
+                                <div>
+                                    <span class="badge bg-primary">@report.Wallet.Currency</span>
+                                    <span class="badge bg-@(report.Wallet.CurrentBalance >= 0 ? "success" : "danger")">
+                                        Баланс: @report.Wallet.CurrentBalance.ToString("C2")
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h6>Группировка транзакций:</h6>
+                                    @if (report.TransactionGroups.Any())
+                                    {
+                                        foreach (var group in report.TransactionGroups)
+                                        {
+                                            <div class="mb-3">
+                                                <div class="d-flex justify-content-between">
+                                                    <span class="@(group.Type == TransactionType.Income ? "text-success" : "text-danger")">
+                                                        @group.Type:
+                                                    </span>
+                                                    <span class="fw-bold">@group.TotalAmount.ToString("C2")</span>
+                                                </div>
+                                                <small class="text-muted">
+                                                    @group.Transactions.Count транзакций
+                                                </small>
+                                            </div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <p class="text-muted">Нет транзакций</p>
+                                    }
+                                </div>
+                                <div class="col-md-4">
+                                    <h6>Топ-3 траты:</h6>
+                                    @if (report.TopExpenses.Any())
+                                    {
+                                        <div class="list-group">
+                                            @foreach (var expense in report.TopExpenses)
+                                            {
+                                                <div class="list-group-item py-2">
+                                                    <div class="d-flex justify-content-between">
+                                                        <small>@expense.Description</small>
+                                                        <small class="text-danger fw-bold">@expense.Amount.ToString("C2")</small>
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <p class="text-muted">Нет трат</p>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <a href="@Url.Action("MonthlyReport", new { walletId = report.Wallet.Id, month = month })" 
+                               class="btn btn-sm btn-outline-primary">
+                                Подробный отчет
+                            </a>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="fas fa-chart-bar fa-4x text-muted mb-3"></i>
+                    <h3>Нет данных для отчета</h3>
+                    <p class="text-muted">Создайте кошельки и транзакции для просмотра отчетов</p>
+                    <a href="@Url.Action("Index")" class="btn btn-primary">К кошелькам</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>

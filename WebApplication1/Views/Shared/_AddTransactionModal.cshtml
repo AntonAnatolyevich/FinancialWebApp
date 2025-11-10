@@ -1,0 +1,78 @@
+<div class="modal fade" id="addTransactionModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0">
+                <h5 class="modal-title text-primary">Новая транзакция</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addTransactionForm">
+                <input type="hidden" name="WalletId" id="transactionWalletId">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Тип операции</label>
+                            <select class="form-select" name="Type" required>
+                                <option value="0">📈 Доход</option>
+                                <option value="1">📉 Расход</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Сумма</label>
+                            <input type="number" step="0.01" class="form-control" name="Amount" placeholder="0.00" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Описание</label>
+                        <input type="text" class="form-control" name="Description" placeholder="На что потратили или откуда доход" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Дата</label>
+                        <input type="date" class="form-control" name="Date" value="@DateTime.Now.ToString("yyyy-MM-dd")" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-plus-circle me-2"></i>Добавить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showAddTransactionModal(walletId) {
+        document.getElementById('transactionWalletId').value = walletId;
+        new bootstrap.Modal(document.getElementById('addTransactionModal')).show();
+    }
+
+    document.getElementById('addTransactionForm')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    const transaction = Object.fromEntries(formData);
+    transaction.Amount = parseFloat(transaction.Amount);
+    transaction.Type = parseInt(transaction.Type);
+    
+    console.log('Отправляемая транзакция:', transaction);
+
+    try {
+        const response = await fetch('/api/transactions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(transaction)
+        });
+
+        console.log('Ответ сервера:', response.status);
+
+        if (response.ok) {
+            location.reload();
+        } else {
+            const error = await response.text();
+            alert('Ошибка: ' + error);
+        }
+    } catch (error) {
+        alert('Ошибка: ' + error.message);
+    }
+});
+</script>
